@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogTitle from '@mui/material/DialogTitle';
+import Button from '@mui/material/Button';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { addCar } from '../api/carapi';
+import CarDialogContent from './CarDialogContent';
+import type { Car } from '../types';
+
+function AddCar() {
+  const [open, setOpen] = useState(false);
+  const [car, setCar] = useState<Car>({
+    brand: '',
+    model: '',
+    color: '',
+    registration_number: '',
+    year: 2020,
+    price: 0,
+  });
+
+  const queryClient = useQueryClient();
+
+  const { mutate } = useMutation({
+    mutationFn: addCar,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cars'] });
+    },
+    onError: (err) => {
+      console.error(err);
+    },
+  });
+
+  const handleClickOpen = () => {
+    setOpen(true);
+  };
+
+  const handleClose = () => {
+    setOpen(false);
+  };
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setCar({ ...car, [event.target.name]: event.target.value });
+  };
+
+  const handleSave = () => {
+    mutate({
+      ...car,
+      year: Number(car.year),
+      price: Number(car.price),
+    });
+    setCar({
+      brand: '',
+      model: '',
+      color: '',
+      registration_number: '',
+      year: 2020,
+      price: 0,
+    });
+    handleClose();
+  };
+
+  return (
+    <>
+      <Button variant="contained" onClick={handleClickOpen} sx={{ mb: 2 }}>
+        New Car
+      </Button>
+      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="xs">
+        <DialogTitle>New car</DialogTitle>
+        <CarDialogContent car={car} handleChange={handleChange} />
+        <DialogActions>
+          <Button onClick={handleClose}>Cancel</Button>
+          <Button onClick={handleSave} variant="contained">Save</Button>
+        </DialogActions>
+      </Dialog>
+    </>
+  );
+}
+
+export default AddCar;
